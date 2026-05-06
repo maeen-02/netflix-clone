@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamFlix</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #E50914;
+    --red-dark: #b20710;
+    --bg: #0d0d0d;
+    --surface: #141414;
+    --surface2: #1f1f1f;
+    --text: #e5e5e5;
+    --muted: #808080;
+    --card-w: 180px;
+    --card-h: 270px;
+    --nav-h: 68px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: var(--nav-h);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4vw;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, transparent 100%);
+    transition: background 0.3s;
+  }
+  nav.scrolled { background: rgba(13,13,13,0.98); }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    color: var(--red);
+    letter-spacing: 2px;
+    text-decoration: none;
+    user-select: none;
+  }
+  .logo span { color: #fff; }
+  .nav-right { display: flex; align-items: center; gap: 1.5rem; }
+  .search-wrap {
+    display: flex; align-items: center;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    border-radius: 4px;
+    overflow: hidden;
+    background: rgba(0,0,0,0.55);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .search-wrap:focus-within { border-color: #fff; background: rgba(0,0,0,0.8); }
+  .search-wrap svg { margin: 0 10px; opacity: 0.7; flex-shrink: 0; }
+  #search-input {
+    background: transparent; border: none; outline: none;
+    color: #fff; font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    width: 220px; padding: 8px 12px 8px 0;
+  }
+  #search-input::placeholder { color: var(--muted); }
+  .btn-search {
+    background: var(--red); border: none; color: #fff;
+    padding: 0 14px; height: 38px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 500;
+    transition: background 0.2s;
+  }
+  .btn-search:hover { background: var(--red-dark); }
+
+  /* HERO */
+  .hero {
+    position: relative; width: 100%; height: 85vh; min-height: 520px;
+    display: flex; align-items: flex-end;
+    padding: 0 4vw 7vh;
+    overflow: hidden;
+    background: #111;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background-size: cover; background-position: center top;
+    background-image: url('https://image.tmdb.org/t/p/original/628Dep6AxEtDxjZoGP78TsOxYbK.jpg');
+    filter: brightness(0.45);
+    transition: background-image 0.8s;
+  }
+  .hero-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(to right, rgba(13,13,13,0.95) 30%, transparent 70%),
+                linear-gradient(to top, rgba(13,13,13,0.9) 0%, transparent 50%);
+  }
+  .hero-content { position: relative; z-index: 2; max-width: 520px; }
+  .hero-label {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 3px;
+    color: var(--red); text-transform: uppercase; margin-bottom: 0.75rem;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    line-height: 0.95; color: #fff;
+    margin-bottom: 1rem;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.8);
+  }
+  .hero-meta {
+    display: flex; align-items: center; gap: 1rem;
+    font-size: 0.85rem; color: var(--muted);
+    margin-bottom: 1rem;
+  }
+  .hero-rating {
+    background: var(--red); color: #fff;
+    padding: 2px 8px; border-radius: 3px;
+    font-weight: 700; font-size: 0.8rem;
+  }
+  .hero-plot {
+    font-size: 0.95rem; line-height: 1.6; color: #ccc;
+    margin-bottom: 1.5rem;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .hero-actions { display: flex; gap: 0.75rem; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 24px; border-radius: 4px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.95rem;
+    transition: all 0.18s; text-decoration: none;
+  }
+  .btn-primary { background: #fff; color: #000; }
+  .btn-primary:hover { background: rgba(255,255,255,0.8); }
+  .btn-secondary { background: rgba(109,109,110,0.7); color: #fff; }
+  .btn-secondary:hover { background: rgba(109,109,110,0.5); }
+
+  /* MAIN CONTENT */
+  main { padding: 0 4vw 4vh; margin-top: -6vh; position: relative; z-index: 2; }
+
+  /* ROW */
+  .row { margin-bottom: 3rem; }
+  .row-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .row-title {
+    font-size: 1.25rem; font-weight: 600; color: #e5e5e5;
+    letter-spacing: 0.01em;
+  }
+  .row-see-all {
+    font-size: 0.8rem; color: var(--red); text-decoration: none;
+    font-weight: 500; opacity: 0; transition: opacity 0.2s;
+  }
+  .row:hover .row-see-all { opacity: 1; }
+
+  .cards-track {
+    display: flex; gap: 8px; overflow-x: auto;
+    scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none;
+    padding-bottom: 8px;
+  }
+  .cards-track::-webkit-scrollbar { display: none; }
+
+  /* CARD */
+  .card {
+    flex-shrink: 0;
+    width: var(--card-w); height: var(--card-h);
+    border-radius: 6px; overflow: hidden;
+    position: relative; cursor: pointer;
+    scroll-snap-align: start;
+    background: var(--surface2);
+    transition: transform 0.25s cubic-bezier(.34,1.56,.64,1), box-shadow 0.25s;
+  }
+  .card:hover {
+    transform: scale(1.06) translateY(-4px);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    z-index: 10;
+  }
+  .card img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; transition: filter 0.25s;
+  }
+  .card:hover img { filter: brightness(0.6); }
+  .card-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 55%);
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 12px;
+    opacity: 0; transition: opacity 0.25s;
+  }
+  .card:hover .card-overlay { opacity: 1; }
+  .card-title { font-size: 0.82rem; font-weight: 600; color: #fff; line-height: 1.3; margin-bottom: 4px; }
+  .card-year { font-size: 0.72rem; color: var(--muted); }
+  .card-rating {
+    position: absolute; top: 8px; right: 8px;
+    background: var(--red); color: #fff;
+    font-size: 0.7rem; font-weight: 700;
+    padding: 2px 6px; border-radius: 3px;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .card:hover .card-rating { opacity: 1; }
+  .card-placeholder {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 16px; text-align: center; gap: 8px;
+  }
+  .card-placeholder-icon { font-size: 2.5rem; opacity: 0.2; }
+  .card-placeholder-text { font-size: 0.78rem; color: var(--muted); }
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, #2a2a2a 50%, var(--surface2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 6px;
+  }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  /* MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.85);
+    display: flex; align-items: center; justify-content: center;
+    padding: 2rem;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: #181818; border-radius: 10px;
+    max-width: 780px; width: 100%;
+    max-height: 88vh; overflow-y: auto;
+    transform: scale(0.92) translateY(20px);
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1);
+    scrollbar-width: thin; scrollbar-color: #444 transparent;
+  }
+  .modal-backdrop.open .modal { transform: scale(1) translateY(0); }
+  .modal-hero {
+    position: relative; height: 340px;
+    background: #111; border-radius: 10px 10px 0 0; overflow: hidden;
+  }
+  .modal-hero img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.6); }
+  .modal-hero-grad {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, #181818 0%, transparent 55%);
+  }
+  .modal-close {
+    position: absolute; top: 14px; right: 14px;
+    background: rgba(0,0,0,0.7); border: none; border-radius: 50%;
+    width: 36px; height: 36px; cursor: pointer; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; font-weight: 300;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.15); }
+  .modal-title-wrap {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 0 1.75rem 1.25rem;
+  }
+  .modal-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.4rem; color: #fff; line-height: 1;
+  }
+  .modal-body { padding: 0 1.75rem 2rem; }
+  .modal-meta {
+    display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem;
+    align-items: center; margin: 1rem 0;
+    font-size: 0.85rem;
+  }
+  .badge {
+    padding: 3px 10px; border-radius: 3px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+  .badge-red { background: var(--red); color: #fff; }
+  .badge-outline { border: 1.5px solid var(--muted); color: var(--muted); }
+  .modal-plot { font-size: 0.95rem; line-height: 1.7; color: #ccc; margin-bottom: 1.25rem; }
+  .modal-info-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1.5rem;
+    font-size: 0.85rem;
+  }
+  .info-item { display: flex; flex-direction: column; gap: 2px; }
+  .info-label { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.05em; text-transform: uppercase; }
+  .info-value { color: #e5e5e5; }
+
+  /* SEARCH RESULTS */
+  .search-results-row { display: none; }
+  .search-results-row.active { display: block; }
+
+  /* GENRE TABS */
+  .genre-tabs {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    padding-bottom: 4px; margin-bottom: 1.5rem; margin-top: 1.5rem;
+  }
+  .genre-tabs::-webkit-scrollbar { display: none; }
+  .genre-tab {
+    flex-shrink: 0;
+    padding: 6px 16px; border-radius: 20px;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    background: transparent; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 0.82rem;
+    cursor: pointer; transition: all 0.18s; white-space: nowrap;
+  }
+  .genre-tab.active, .genre-tab:hover { background: var(--red); border-color: var(--red); color: #fff; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    background: #fff; color: #000; padding: 10px 24px; border-radius: 4px;
+    font-size: 0.88rem; font-weight: 500;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.3s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+
+  /* FOOTER */
+  footer {
+    text-align: center; padding: 2rem 4vw;
+    color: var(--muted); font-size: 0.8rem;
+    border-top: 1px solid rgba(255,255,255,0.07);
+  }
+
+  @media (max-width: 600px) {
+    :root { --card-w: 140px; --card-h: 210px; }
+    .hero-title { font-size: 2.4rem; }
+    .modal-info-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="logo" href="#">STREAM<span>FLIX</span></a>
+  <div class="nav-right">
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input type="text" id="search-input" placeholder="Search movies, shows…" autocomplete="off">
+      <button class="btn-search" onclick="doSearch()">Search</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg" id="hero-bg"></div>
+  <div class="hero-gradient"></div>
+  <div class="hero-content">
+    <div class="hero-label">★ Featured Today</div>
+    <div class="hero-title" id="hero-title">Loading…</div>
+    <div class="hero-meta" id="hero-meta"></div>
+    <p class="hero-plot" id="hero-plot"></p>
+    <div class="hero-actions">
+      <button class="btn btn-primary" onclick="openHeroModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Play
+      </button>
+      <button class="btn btn-secondary" onclick="openHeroModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        More Info
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<main>
+  <!-- Genre tabs -->
+  <div class="genre-tabs" id="genre-tabs"></div>
+
+  <!-- Search results -->
+  <div class="row search-results-row" id="search-results-row">
+    <div class="row-header">
+      <div class="row-title" id="search-results-label">Search Results</div>
+      <a href="#" class="row-see-all" onclick="clearSearch(event)">✕ Clear</a>
+    </div>
+    <div class="cards-track" id="search-results-track"></div>
+  </div>
+
+  <!-- Dynamic rows -->
+  <div id="rows-container"></div>
+</main>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-hero">
+      <img id="modal-img" src="" alt="">
+      <div class="modal-hero-grad"></div>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+      <div class="modal-title-wrap">
+        <div class="modal-title" id="modal-title"></div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-meta" id="modal-meta"></div>
+      <p class="modal-plot" id="modal-plot"></p>
+      <div class="modal-info-grid" id="modal-info"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<footer>© 2025 StreamFlix · Powered by OMDB API · For educational purposes only</footer>
+
+<script>
+const API_KEY = 'b9a5e69d'; // demo OMDB key
+
+const GENRES = [
+  { label: 'All', queries: ['Avengers','Inception','Interstellar','Joker','Dune'] },
+  { label: 'Action', queries: ['John Wick','Mad Max','Top Gun','Mission Impossible','Die Hard'] },
+  { label: 'Drama', queries: ['Shawshank','Godfather','Forrest Gump','Schindler','Parasite'] },
+  { label: 'Sci-Fi', queries: ['Interstellar','Matrix','Arrival','Blade Runner','Ex Machina'] },
+  { label: 'Horror', queries: ['Hereditary','Midsommar','Get Out','IT','The Conjuring'] },
+  { label: 'Comedy', queries: ['Superbad','Game Night','The Grand Budapest','Knives Out','Baby Driver'] },
+];
+
+const ROWS = [
+  { title: 'Trending Now', queries: ['Oppenheimer','Barbie','Poor Things','Killers of Flower Moon','Past Lives'] },
+  { title: 'Award Winners', queries: ['Everything Everywhere','CODA','Nomadland','Parasite','1917'] },
+  { title: 'Classic Cinema', queries: ['Casablanca','Citizen Kane','Sunset Boulevard','Rear Window','Vertigo'] },
+  { title: 'Fan Favorites', queries: ['The Dark Knight','Pulp Fiction','Fight Club','Goodfellas','Léon'] },
+];
+
+let heroMovie = null;
+let currentGenre = 0;
+
+// Fetch single movie
+async function fetchMovie(query) {
+  try {
+    const res = await fetch(`https://www.omdbapi.com/?apikey=${API_KEY}&t=${encodeURIComponent(query)}&plot=full`);
+    const data = await res.json();
+    return data.Response === 'True' ? data : null;
+  } catch { return null; }
+}
+
+// Fetch multiple
+async function fetchMovies(queries) {
+  const results = await Promise.all(queries.map(q => fetchMovie(q)));
+  return results.filter(Boolean);
+}
+
+// Search
+async function searchMovies(query) {
+  try {
+    const res = await fetch(`https://www.omdbapi.com/?apikey=${API_KEY}&s=${encodeURIComponent(query)}&type=movie`);
+    const data = await res.json();
+    if (data.Response !== 'True') return [];
+    const details = await Promise.all(data.Search.slice(0,10).map(m =>
+      fetch(`https://www.omdbapi.com/?apikey=${API_KEY}&i=${m.imdbID}&plot=short`).then(r=>r.json())
+    ));
+    return details.filter(d => d.Response === 'True');
+  } catch { return []; }
+}
+
+// Create card
+function createCard(movie) {
+  const div = document.createElement('div');
+  div.className = 'card';
+  const hasPoster = movie.Poster && movie.Poster !== 'N/A';
+  div.innerHTML = hasPoster
+    ? `<img src="${movie.Poster}" alt="${movie.Title}" loading="lazy">
+       <div class="card-overlay">
+         <div class="card-title">${movie.Title}</div>
+         <div class="card-year">${movie.Year}</div>
+       </div>
+       <div class="card-rating">${movie.imdbRating !== 'N/A' ? '★ '+movie.imdbRating : ''}</div>`
+    : `<div class="card-placeholder">
+         <div class="card-placeholder-icon">🎬</div>
+         <div class="card-placeholder-text">${movie.Title}</div>
+       </div>`;
+  div.addEventListener('click', () => openModal(movie));
+  return div;
+}
+
+// Skeleton cards
+function skeletonRow(count = 5) {
+  const track = document.createElement('div');
+  track.className = 'cards-track';
+  for (let i = 0; i < count; i++) {
+    const s = document.createElement('div');
+    s.className = 'skeleton';
+    s.style.cssText = `width:var(--card-w);height:var(--card-h);flex-shrink:0;`;
+    track.appendChild(s);
+  }
+  return track;
+}
+
+// Render rows
+async function renderRows(rowDefs) {
+  const container = document.getElementById('rows-container');
+  container.innerHTML = '';
+
+  for (const row of rowDefs) {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'row';
+    rowEl.innerHTML = `<div class="row-header"><div class="row-title">${row.title}</div><a href="#" class="row-see-all">See all</a></div>`;
+    const skel = skeletonRow();
+    rowEl.appendChild(skel);
+    container.appendChild(rowEl);
+
+    fetchMovies(row.queries).then(movies => {
+      const track = document.createElement('div');
+      track.className = 'cards-track';
+      movies.forEach(m => track.appendChild(createCard(m)));
+      rowEl.replaceChild(track, skel);
+    });
+  }
+}
+
+// Load hero
+async function loadHero(queries) {
+  const movies = await fetchMovies([queries[0]]);
+  if (!movies.length) return;
+  heroMovie = movies[0];
+  const bg = document.getElementById('hero-bg');
+  const hasPoster = heroMovie.Poster && heroMovie.Poster !== 'N/A';
+  if (hasPoster) bg.style.backgroundImage = `url('${heroMovie.Poster}')`;
+  document.getElementById('hero-title').textContent = heroMovie.Title;
+  document.getElementById('hero-plot').textContent = heroMovie.Plot !== 'N/A' ? heroMovie.Plot : '';
+  const metaEl = document.getElementById('hero-meta');
+  metaEl.innerHTML = `
+    <span class="hero-rating">★ ${heroMovie.imdbRating !== 'N/A' ? heroMovie.imdbRating : '–'}</span>
+    <span>${heroMovie.Year}</span>
+    <span>${heroMovie.Runtime !== 'N/A' ? heroMovie.Runtime : ''}</span>
+    <span>${heroMovie.Genre ? heroMovie.Genre.split(',')[0] : ''}</span>
+  `;
+}
+
+// Genre tabs
+function renderGenreTabs() {
+  const container = document.getElementById('genre-tabs');
+  GENRES.forEach((g, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'genre-tab' + (i === 0 ? ' active' : '');
+    btn.textContent = g.label;
+    btn.onclick = () => selectGenre(i);
+    container.appendChild(btn);
+  });
+}
+
+async function selectGenre(i) {
+  currentGenre = i;
+  document.querySelectorAll('.genre-tab').forEach((b, idx) =>
+    b.classList.toggle('active', idx === i));
+  clearSearch(null, true);
+  const genre = GENRES[i];
+  await loadHero(genre.queries);
+  await renderRows(i === 0 ? ROWS : [{ title: genre.label + ' Movies', queries: genre.queries }]);
+}
+
+// Modal
+function openModal(movie) {
+  const backdrop = document.getElementById('modal-backdrop');
+  const hasPoster = movie.Poster && movie.Poster !== 'N/A';
+  document.getElementById('modal-img').src = hasPoster ? movie.Poster : '';
+  document.getElementById('modal-img').style.display = hasPoster ? 'block' : 'none';
+  document.getElementById('modal-title').textContent = movie.Title;
+  document.getElementById('modal-plot').textContent = movie.Plot !== 'N/A' ? movie.Plot : 'No plot available.';
+
+  const meta = document.getElementById('modal-meta');
+  const rating = movie.imdbRating !== 'N/A' ? movie.imdbRating : '–';
+  const rated = movie.Rated !== 'N/A' ? movie.Rated : '';
+  meta.innerHTML = `
+    <span class="badge badge-red">★ ${rating} / 10</span>
+    ${rated ? `<span class="badge badge-outline">${rated}</span>` : ''}
+    <span style="color:var(--muted)">${movie.Year}</span>
+    <span style="color:var(--muted)">${movie.Runtime !== 'N/A' ? movie.Runtime : ''}</span>
+  `;
+
+  const info = document.getElementById('modal-info');
+  const fields = [
+    ['Director', movie.Director], ['Cast', movie.Actors],
+    ['Genre', movie.Genre], ['Language', movie.Language],
+    ['Awards', movie.Awards], ['Box Office', movie.BoxOffice],
+  ];
+  info.innerHTML = fields.filter(([,v])=>v && v!=='N/A').map(([k,v])=>`
+    <div class="info-item">
+      <span class="info-label">${k}</span>
+      <span class="info-value">${v}</span>
+    </div>
+  `).join('');
+
+  backdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function openHeroModal() { if (heroMovie) openModal(heroMovie); }
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-backdrop')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-backdrop').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Search
+async function doSearch() {
+  const q = document.getElementById('search-input').value.trim();
+  if (!q) return;
+  const row = document.getElementById('search-results-row');
+  const track = document.getElementById('search-results-track');
+  const label = document.getElementById('search-results-label');
+  label.textContent = `Results for "${q}"`;
+  track.innerHTML = '';
+  row.classList.add('active');
+  const skel = skeletonRow(6);
+  track.appendChild(...skel.children);
+
+  const movies = await searchMovies(q);
+  track.innerHTML = '';
+  if (movies.length) {
+    movies.forEach(m => track.appendChild(createCard(m)));
+  } else {
+    track.innerHTML = `<div style="color:var(--muted);padding:2rem 0;font-size:0.9rem;">No results found for "${q}".</div>`;
+  }
+  row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function clearSearch(e, silent = false) {
+  if (e) e.preventDefault();
+  document.getElementById('search-results-row').classList.remove('active');
+  document.getElementById('search-input').value = '';
+}
+
+// Keyboard
+document.getElementById('search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSearch();
+  if (e.key === 'Escape') clearSearch(null, true);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModalDirect();
+});
+
+// Nav scroll
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// Toast
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+(async () => {
+  renderGenreTabs();
+  await loadHero(GENRES[0].queries);
+  await renderRows(ROWS);
+})();
+</script>
+</body>
+</html>
